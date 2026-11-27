@@ -114,7 +114,7 @@ def _servers():
                 "controller_server",
                 [params],
                 TF_REMAPPINGS
-                + [("cmd_vel", "/cmd_vel_raw"), ("odom", "/g1_odometry_publisher/odom")],
+                + [("cmd_vel", "/cmd_vel_raw")],
             ),
             server("nav2_planner", "planner_server", "planner_server", [params], TF_REMAPPINGS),
             server(

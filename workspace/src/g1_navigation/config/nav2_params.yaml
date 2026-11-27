@@ -11,7 +11,7 @@ bt_navigator:
     # Matches AMCL. A mismatch surfaces as an intermittent TF flake rather than an error.
     transform_tolerance: 3.0
     # controller_server gets its odometry through a remap in nav2.launch.py instead.
-    odom_topic: /g1_odometry_publisher/odom
+    odom_topic: /odom
     # Through poses: NervROS's route walk, one goal through several places.
     navigators: ["navigate_to_pose", "navigate_through_poses"]
     navigate_to_pose:
