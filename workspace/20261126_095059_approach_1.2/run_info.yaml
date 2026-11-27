@@ -1,0 +1,26 @@
+started: '20261126_095059'
+node_params:
+  mode: replay
+  file: /root/workspace/waypoints_nav.yaml
+  map_frame: map
+  base_frame: base_footprint
+  start_index: 0
+  loop: true
+  max_retries: 1
+  skip_failed: false
+  wait_time: 5.0
+  behavior_tree: ''
+bag_topics:
+- /tf
+- /tf_static
+- /amcl_pose
+- /scan
+- /goal_pose
+- /plan
+- /received_global_plan
+- /lookahead_point
+- /lookahead_collision_arc
+- /cmd_vel_nav
+- /cmd_vel
+- /way_points
+- /way_points/active

@@ -20,10 +20,10 @@ pointcloud_to_laserscan:
 
     # The Mid360's spec minimum. The simulated sweep never sees the robot's own links; the real
     # sensor will.
-    range_min: 0.1
+    range_min: 0.5
     # Spans the 18 x 18 m facility corner to corner. Shorter trims spoke artifacts in free space
     # but risks losing the far walls.
-    range_max: 25.0
+    range_max: 7.0
 
     scan_time: 0.1
 

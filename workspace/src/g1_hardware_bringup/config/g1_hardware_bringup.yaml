@@ -1,0 +1,31 @@
+# Parameters for the G1 23-DoF bringup. Start conservative, raise one at a time.
+g1_cmd_vel_bridge:
+  ros__parameters:
+    service_name: "sport"      # "loco" on older firmware (ros2 topic list | grep api)
+    max_vx: 0.5                # m/s
+    max_vy: 0.3                # m/s
+    max_vyaw: 0.8              # rad/s
+    rate_hz: 20.0
+    cmd_timeout: 0.5           # s without /cmd_vel -> zero velocity
+    velocity_duration: 0.5     # s each request stays valid on the robot
+
+g1_upper_body_bridge:
+  ros__parameters:
+    dof: 23
+    rate_hz: 50.0
+    kp: 40.0
+    kd: 1.5
+    max_joint_vel: 0.5         # rad/s
+    ramp_time: 2.0             # s
+    limit_margin: 0.1          # rad
+    allow_waist_roll_pitch: false
+    auto_engage: false         # keep false; call ~/engage when ready
+    tracking_warn: 0.5         # rad
+
+g1_joint_state_publisher:
+  ros__parameters:
+    dof: 23
+    rate_hz: 50.0
+    publish_imu_tf: false      # world -> pelvis rotation from the IMU
+    world_frame: "world"
+    base_frame: "pelvis"

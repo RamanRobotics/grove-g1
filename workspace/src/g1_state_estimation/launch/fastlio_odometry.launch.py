@@ -64,7 +64,22 @@ def _hardware_front_end():
     ]
 
 
-def _fastlio(sim):
+RESTAMPED_TOPIC = "/livox/custom_msg_restamped"
+
+
+def _restamp():
+    """The CustomMsg with its stamp moved by the driver's delivery lag. Experimental: it moves
+    the scan and not the IMU. See g1_state_estimation's lidar_restamp.hpp."""
+    return Node(
+        package="g1_state_estimation",
+        executable="g1_livox_restamp",
+        name="g1_livox_restamp",
+        output="both",
+        parameters=[_config(SHARE, "g1_livox_restamp.yaml")],
+    )
+
+
+def _fastlio(sim, restamp=False):
     return Node(
         package="fast_lio",
         executable="fastlio_mapping",
@@ -73,6 +88,8 @@ def _fastlio(sim):
         parameters=[
             _config(SHARE, "fastlio_mid360_sim.yaml" if sim else "fastlio_mid360_hardware.yaml"),
             {"use_sim_time": False},
+            # Later entries win, so this replaces the yaml's /livox/custom_msg.
+            *([{"common.lid_topic": RESTAMPED_TOPIC}] if restamp else []),
         ],
         # Its camera_init -> body pair is a second, disconnected root and nothing consumes it.
         # Left on /tf every TF client sees two unconnected trees.
@@ -102,9 +119,17 @@ def _odometry_publisher():
 def _launch_setup(context, *args, **kwargs):
     sim = LaunchConfiguration("sim").perform(context).lower() == "true"
 
+    restamp = LaunchConfiguration("restamp").perform(context).lower() == "true"
+    if restamp and sim:
+        raise RuntimeError(
+            "restamp:=true is for the robot. The simulator's scans carry no driver delay to remove."
+        )
+
     odometry = _odometry_publisher()
     front_end = _sim_front_end() if sim else _hardware_front_end()
-    return front_end + [_fastlio(sim), odometry]
+    if restamp:
+        front_end = front_end + [_restamp()]
+    return front_end + [_fastlio(sim, restamp)] #odometry]
 
 
 def generate_launch_description():
@@ -115,6 +140,14 @@ def generate_launch_description():
                 default_value="false",
                 description="Take the LiDAR and IMU from the simulator via g1_livox_bridge "
                 "instead of from livox_ros_driver2. Defaults to the robot.",
+            ),
+            DeclareLaunchArgument(
+                "restamp",
+                default_value="false",
+                description="Experimental, robot only: run g1_livox_restamp and feed FAST-LIO "
+                "/livox/custom_msg_restamped, whose stamp is moved forward by the driver's "
+                "delivery lag. The scan moves and the IMU does not; compare the odometry "
+                "against restamp:=false before trusting it.",
             ),
             OpaqueFunction(function=_launch_setup),
         ]

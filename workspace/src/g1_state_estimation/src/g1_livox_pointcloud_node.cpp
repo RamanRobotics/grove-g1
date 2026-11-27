@@ -31,8 +31,9 @@ public:
         // Reliable, as the driver publishes (lddc.cpp passes a bare queue size).
         custom_sub_ = create_subscription<livox_ros_driver2::msg::CustomMsg>(
             declare_parameter<std::string>("custom_msg_topic", "/livox/custom_msg"),
-            rclcpp::QoS(20),
-            [this](const livox_ros_driver2::msg::CustomMsg::ConstSharedPtr& msg) {
+            //rclcpp::QoS(20),
+            rclcpp::SensorDataQoS().keep_last(1),
+	    [this](const livox_ros_driver2::msg::CustomMsg::ConstSharedPtr& msg) {
                 onCustom(*msg);
             });
     }

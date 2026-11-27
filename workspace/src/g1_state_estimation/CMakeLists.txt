@@ -44,6 +44,10 @@ target_link_libraries(livox_cloud PUBLIC
   ${livox_ros_driver2_TARGETS}
 )
 
+# How far to move a LiDAR scan's stamp, free of ROS so it tests without a node.
+add_library(lidar_restamp src/lidar_restamp.cpp)
+g1_target_defaults(lidar_restamp)
+
 # --- executables -----------------------------------------------------------
 
 add_executable(g1_odometry_publisher src/g1_odometry_publisher_main.cpp)
@@ -54,14 +58,26 @@ add_executable(g1_livox_pointcloud src/g1_livox_pointcloud_node.cpp)
 g1_target_defaults(g1_livox_pointcloud)
 target_link_libraries(g1_livox_pointcloud PUBLIC livox_cloud rclcpp::rclcpp)
 
+# Optional: moves the CustomMsg stamp by the driver's delivery lag. Off unless launched with
+# restamp:=true; read lidar_restamp.hpp before relying on it.
+add_executable(g1_livox_restamp src/g1_livox_restamp_node.cpp)
+g1_target_defaults(g1_livox_restamp)
+target_link_libraries(g1_livox_restamp PUBLIC
+  lidar_restamp
+  rclcpp::rclcpp
+  ${sensor_msgs_TARGETS}
+  ${livox_ros_driver2_TARGETS}
+)
+
 # --- install ---------------------------------------------------------------
 
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 install(PROGRAMS scripts/lio_bench DESTINATION lib/${PROJECT_NAME})
-install(TARGETS odom_math livox_cloud g1_odometry_publisher_node
+install(TARGETS odom_math livox_cloud lidar_restamp g1_odometry_publisher_node
   EXPORT export_${PROJECT_NAME} DESTINATION lib)
-install(TARGETS g1_odometry_publisher g1_livox_pointcloud DESTINATION lib/${PROJECT_NAME})
+install(TARGETS g1_odometry_publisher g1_livox_pointcloud g1_livox_restamp
+  DESTINATION lib/${PROJECT_NAME})
 
 # --- tests -----------------------------------------------------------------
 
@@ -78,6 +94,9 @@ if(BUILD_TESTING)
   # Its only coverage: no simulation run reaches the hardware path.
   ament_add_gmock(test_livox_cloud test/test_livox_cloud.cpp)
   target_link_libraries(test_livox_cloud livox_cloud)
+
+  ament_add_gmock(test_lidar_restamp test/test_lidar_restamp.cpp)
+  target_link_libraries(test_lidar_restamp lidar_restamp)
 
   # Runs a real node, on its own ROS_DOMAIN_ID so a running sim cannot feed it.
   ament_add_gmock(test_odometry_publisher_node test/test_odometry_publisher_node.cpp)
