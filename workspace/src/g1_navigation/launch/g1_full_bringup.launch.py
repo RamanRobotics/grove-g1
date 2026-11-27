@@ -81,5 +81,5 @@ def generate_launch_description():
     return LaunchDescription(args + [
         hardware,
         foxglove,
-        #TimerAction(period=startup_delay, actions=[fastlio]),
+        TimerAction(period=startup_delay, actions=[fastlio]),
     ])
