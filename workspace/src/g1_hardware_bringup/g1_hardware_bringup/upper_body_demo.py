@@ -44,8 +44,10 @@ class UpperBodyDemo(Node):
             f"{self.cycles} x {self.period:.1f} s")
 
     def on_state(self, msg):
-        if self.start_pos is None and self.joint in msg.name:
-            self.start_pos = msg.position[msg.name.index(self.joint)]
+        # The bridge may publish URDF names ("<joint>_joint"); accept either form.
+        names = [n[:-len("_joint")] if n.endswith("_joint") else n for n in msg.name]
+        if self.start_pos is None and self.joint in names:
+            self.start_pos = msg.position[names.index(self.joint)]
             self.t0 = self.get_clock().now()
             self.get_logger().info(f"Start position {self.start_pos:.3f} rad")
 

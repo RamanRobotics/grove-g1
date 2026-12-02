@@ -1,0 +1,66 @@
+# ros2_control for the real 23-DOF G1's arms over g1_upper_body_bridge's topics.
+#
+#   MoveIt --FollowJointTrajectory--> arm_trajectory_controller (JTC)
+#          --position commands--> G1UpperBodyTopicSystem (joint_state_topic_hardware_interface,
+#                                 declared in g1_hardware_bringup/urdf/g1_23dof.urdf)
+#          --/upper_body/joint_command--> g1_upper_body_bridge --/arm_sdk--> robot
+#
+# The controller name, action namespace and joints are the ones
+# moveit_controllers_23dof_dummy.yaml tells MoveIt to use.
+#
+# No joint_state_broadcaster: g1_joint_state_publisher already publishes all 23 joints on
+# /joint_states from /lowstate, and a second publisher on that topic would fight it.
+
+controller_manager:
+  ros__parameters:
+    # The bridge runs at 50 Hz and rate-limits on its own; 100 Hz keeps JTC's sampling
+    # well ahead of it.
+    update_rate: 100
+
+    arm_trajectory_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+arm_trajectory_controller:
+  ros__parameters:
+    joints:
+      - left_shoulder_pitch_joint
+      - left_shoulder_roll_joint
+      - left_shoulder_yaw_joint
+      - left_elbow_joint
+      - left_wrist_roll_joint
+      - right_shoulder_pitch_joint
+      - right_shoulder_roll_joint
+      - right_shoulder_yaw_joint
+      - right_elbow_joint
+      - right_wrist_roll_joint
+
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+
+    # MoveIt sends one arm's joints when planning left_arm or right_arm; the other arm holds.
+    allow_partial_joints_goal: true
+    # Closed loop on the measured state. The bridge adds its own rate limit, so open loop
+    # would let JTC's idea of where the arm is drift from where it is.
+    open_loop_control: false
+    allow_nonzero_velocity_at_trajectory_end: false
+
+    # Goal checking makes a motion the robot did not follow (bridge not engaged, arm blocked,
+    # target clamped by the bridge's limit_margin) come back to MoveIt as an ABORT instead of
+    # a silent "success". Loose, because the arms track on position-only gains (kp 40) with no
+    # gravity compensation and sag a few centiradians.
+    constraints:
+      stopped_velocity_tolerance: 0.1   # rad/s, measured dq is noisy
+      goal_time: 3.0                    # s allowed after the trajectory's end to settle
+      left_shoulder_pitch_joint:  {trajectory: 0.0, goal: 0.2}
+      left_shoulder_roll_joint:   {trajectory: 0.0, goal: 0.2}
+      left_shoulder_yaw_joint:    {trajectory: 0.0, goal: 0.2}
+      left_elbow_joint:           {trajectory: 0.0, goal: 0.2}
+      left_wrist_roll_joint:      {trajectory: 0.0, goal: 0.2}
+      right_shoulder_pitch_joint: {trajectory: 0.0, goal: 0.2}
+      right_shoulder_roll_joint:  {trajectory: 0.0, goal: 0.2}
+      right_shoulder_yaw_joint:   {trajectory: 0.0, goal: 0.2}
+      right_elbow_joint:          {trajectory: 0.0, goal: 0.2}
+      right_wrist_roll_joint:     {trajectory: 0.0, goal: 0.2}

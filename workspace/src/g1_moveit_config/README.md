@@ -123,6 +123,41 @@ MoveIt's attachment is planner bookkeeping, not what carries the load. The finge
 friction, with a simulator grasp weld as a stand-in in the navigation world
 ([pick and place guide](../../../docs/guides/pick-and-place.md)).
 
+## The 23-DOF G1
+
+`move_group.launch.py`, `moveit_rviz.launch.py` and `g1_manipulation`'s `arm_motion.launch.py` take
+`robot` and `hand`, and all build their config through `launch/g1_moveit_robot.py`, so they plan
+against the robot that is running.
+
+| File | Holds |
+|---|---|
+| `g1_23dof_{dummy,dex3,linkerbot_o6}.srdf` | Generated from `g1.srdf`: the same groups and arm poses with five joints per arm, and per hand its own hand groups and postures (the Dex3's three; the O6's `open`, `pinch_ready`, `closed`). The collision matrix is `collisions_updater`'s over 20000 samples. The O6 also exempts each hand's links from each other, since its hulls overlap in a full grip. |
+| `kinematics_23dof.yaml` | `pick_ik`, position only (`rotation_scale: 0`): five joints cannot hold a 6-DoF pose. |
+| `joint_limits_23dof_<hand>.yaml` | The arms as `joint_limits.yaml`; the O6's mimics get their parent's limit times their ratio. |
+| `moveit_controllers_23dof_<hand>.yaml` | The controllers `armsdk_controllers.yaml` and the hand's file spawn. |
+
+The arm groups end at `<side>_hand_tip`, the point each hand reaches with
+(`g1_description`'s `g1_23dof.urdf.xacro`). Servo is the 29-DOF G1's only.
+
+### On the real 23-DOF robot (hand:=dummy)
+
+`launch/g1_23dof_real.launch.py` runs MoveIt against the real robot through ros2_control: the
+`joint_state_topic_hardware_interface` block in `g1_hardware_bringup/urdf/g1_23dof.urdf` maps
+`/upper_body/joint_states` / `/upper_body/joint_command` (`g1_upper_body_bridge`) onto
+`arm_trajectory_controller` (`config/ros2_controllers_23dof_topic.yaml`). For `hand:=dummy`,
+`g1_moveit_robot.py` loads that same URDF, which also carries the `<side>_hand_tip` frames.
+
+```bash
+ros2 launch g1_moveit_config g1_23dof_real.launch.py                  # on top of g1_full_bringup
+ros2 service call /g1_upper_body_bridge/engage std_srvs/srv/Trigger
+ros2 control switch_controllers --activate arm_trajectory_controller
+ros2 run g1_moveit_config send_arm_goal.py --group right_arm --named ready --velocity-scaling 0.1
+```
+
+Dry run with no robot: `ROS_DOMAIN_ID=77 ros2 launch g1_moveit_config g1_23dof_real.launch.py fake_robot:=true`.
+How it works, safety order and step-by-step verification:
+[MoveIt on the real 23-DOF G1](../../../docs/guides/moveit-23dof-real-robot.md).
+
 ## Kinematics
 
 `pick_ik` solves each arm. With 7 joints against a 6-DoF pose, the solver picks from a null space.

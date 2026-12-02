@@ -86,7 +86,8 @@ class SliderNode(Node):
     def on_state(self, msg):
         with self.lock:
             for n, p in zip(msg.name, msg.position):
-                self.measured[n] = p
+                # The bridge may publish URDF names ("<joint>_joint"); key by the short name.
+                self.measured[n[:-len("_joint")] if n.endswith("_joint") else n] = p
 
     def get_measured(self):
         with self.lock:

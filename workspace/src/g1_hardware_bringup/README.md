@@ -75,6 +75,16 @@ ros2 service call /g1_upper_body_bridge/release std_srvs/srv/Trigger
 ```
 
 Always call `release` before Ctrl+C on the launch. The ramp-out on shutdown is best effort only.
+
+### MoveIt / ros2_control
+
+`urdf/g1_23dof.urdf` carries a `<ros2_control>` block (`joint_state_topic_hardware_interface`) over
+`/upper_body/joint_states` and `/upper_body/joint_command`, plus `left_hand_tip`/`right_hand_tip`
+frames for MoveIt. Both are inert for `robot_state_publisher`. For it to match, the bridge publishes URDF
+joint names (`publish_urdf_joint_names: true` in `config/g1_hardware_bringup.yaml`). It accepts both
+`left_elbow` and `left_elbow_joint` on its command topic, and drops NaN/inf command values (ros2_control
+sends NaN before a controller is active). See
+[MoveIt on the real 23-DOF G1](../../../docs/guides/moveit-23dof-real-robot.md).
 See the main README one folder up for robot modes and the safety checklist.
 
 

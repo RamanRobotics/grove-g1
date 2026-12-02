@@ -8,6 +8,9 @@ find_package(ament_cmake REQUIRED)
 # --- install ---------------------------------------------------------------
 
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
+# send_arm_goal.py: CLI to send a MoveIt goal. fake_g1_upper_body.py: offline stand-in for the
+# real robot's bridge topics, for a dry run of g1_23dof_real.launch.py.
+install(PROGRAMS scripts/send_arm_goal.py scripts/fake_g1_upper_body.py DESTINATION lib/${PROJECT_NAME})
 
 # --- tests -----------------------------------------------------------------
 
