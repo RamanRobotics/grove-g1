@@ -1,4 +1,4 @@
-<robot name="g1_23dof_rev_1_0">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="g1_23dof_rev_1_0">
   <material name="dark">
     <color rgba="0.2 0.2 0.2 1"/>
   </material>
@@ -811,6 +811,122 @@
       </geometry>
     </collision>
   </link>
+  <!-- ================================================================================== -->
+  <!-- MoveIt hand tips                                                                     -->
+  <!-- ================================================================================== -->
+  <!-- The point each rubber hand reaches with: the tip of the left_arm / right_arm planning
+       groups in g1_moveit_config's g1_23dof_dummy.srdf. Mid rubber hand, fingers along +x of
+       the wrist roll link. Massless fixed frames, so they change nothing for the robot. -->
+  <link name="left_hand_tip"/>
+  <joint name="left_hand_tip_joint" type="fixed">
+    <parent link="left_wrist_roll_rubber_hand"/>
+    <child link="left_hand_tip"/>
+    <origin xyz="0.15 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="right_hand_tip"/>
+  <joint name="right_hand_tip_joint" type="fixed">
+    <parent link="right_wrist_roll_rubber_hand"/>
+    <child link="right_hand_tip"/>
+    <origin xyz="0.15 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================================================================================== -->
+  <!-- ros2_control: the arms over g1_upper_body_bridge's JointState topics                  -->
+  <!-- ================================================================================== -->
+  <!-- joint_state_topic_hardware_interface turns the bridge's topics into ros2_control
+       interfaces, so a JointTrajectoryController (and MoveIt through it) can drive the arms:
+
+         read():  /upper_body/joint_states  (bridge, measured)  -> state interfaces
+         write(): command interfaces -> /upper_body/joint_command (bridge) -> /arm_sdk
+
+       Names must match the topic exactly: the bridge publishes URDF names (`*_joint`) when
+       publish_urdf_joint_names is true (the default in config/g1_hardware_bringup.yaml), and
+       accepts either form on its command topic.
+
+       Only the ten arm joints are listed: write() publishes every joint that has a command
+       interface, and waist/legs are not MoveIt's to move. The bridge holds the waist where it
+       was on engage. MoveIt still sees the whole robot from /joint_states
+       (g1_joint_state_publisher), so no joint_state_broadcaster is needed.
+
+       All three state interfaces are declared because the bridge fills position, velocity and
+       effort, and the plugin writes every field it receives.
+
+       No initial_value: until the bridge publishes, states stay NaN rather than a fake 0 that
+       a controller could take as "hold here". The bridge drops non-finite commands.
+
+       Inert outside controller_manager: robot_state_publisher and MoveIt ignore this block. -->
+  <ros2_control name="G1UpperBodyTopicSystem" type="system">
+    <hardware>
+      <plugin>joint_state_topic_hardware_interface/JointStateTopicSystem</plugin>
+      <param name="joint_commands_topic">/upper_body/joint_command</param>
+      <param name="joint_states_topic">/upper_body/joint_states</param>
+      <!-- Publish only when |state - command| summed over the joints exceeds this [rad].
+           A real arm always has some tracking error, so in practice it publishes every cycle. -->
+      <param name="trigger_joint_command_threshold">0.001</param>
+      <param name="sum_wrapped_joint_states">false</param>
+    </hardware>
+    <joint name="left_shoulder_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="left_shoulder_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="left_shoulder_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="left_elbow_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="left_wrist_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="right_shoulder_pitch_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="right_shoulder_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="right_shoulder_yaw_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="right_elbow_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="right_wrist_roll_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </ros2_control>
+
  <!-- The frames the stack looks up by name, on any G1 revision with Unitree's d435_link,
        mid360_link and torso_link: optical frames, the chest camera, the sensor bodies for RViz
        and the Mid360's IMU. -->

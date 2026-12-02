@@ -21,6 +21,9 @@ g1_upper_body_bridge:
     allow_waist_roll_pitch: false
     auto_engage: false         # keep false; call ~/engage when ready
     tracking_warn: 0.5         # rad
+    # true: /upper_body/joint_states uses URDF names (left_elbow_joint), which ros2_control's
+    # joint_state_topic_hardware_interface (MoveIt path) matches exactly. Commands accept both.
+    publish_urdf_joint_names: true
 
 g1_joint_state_publisher:
   ros__parameters:

@@ -25,6 +25,13 @@ Changes vs. original:
     torque per joint, e.g. to carry a payload. Clamped to +-max_ff_tau and slewed at
     ff_tau_rate. Joints named in a command WITHOUT effort get feedforward 0.
   - Publishes the targets actually sent, so you can measure tracking error / sag.
+  - ros2_control / MoveIt (joint_state_topic_hardware_interface):
+      * commands accept URDF names too ("left_elbow_joint" == "left_elbow")
+      * publish_urdf_joint_names:=true publishes joint_states/joint_targets with URDF
+        names, which the hardware interface matches exactly
+      * non-finite (NaN/inf) positions or efforts are dropped per joint. ros2_control
+        command interfaces are NaN until a controller claims them, and clamp(NaN) would
+        otherwise return the upper joint limit.
 
 Usage (robot computer):
   source /opt/ros/foxy/setup.bash
@@ -34,6 +41,7 @@ Usage (robot computer):
 Robot must be standing in Main Operation Control (R1+X), NOT debug mode.
 """
 
+import math
 import struct
 import time
 
@@ -59,6 +67,7 @@ JOINTS_23DOF = {k: v for k, v in JOINTS_29DOF.items()
                              "left_wrist_pitch", "left_wrist_yaw",
                              "right_wrist_pitch", "right_wrist_yaw")}
 WEIGHT_INDEX = 29
+URDF_SUFFIX = "_joint"   # Unitree URDF names = bridge names + "_joint"
 WAIST_JOINTS = ("waist_yaw", "waist_roll", "waist_pitch")
 
 # Approximate G1 joint limits [rad] from the official URDF. Verify against the URDF
@@ -131,6 +140,9 @@ class G1UpperBodyBridge(Node):
         self.declare_parameter("tracking_warn", 0.5)       # rad error -> warning
         self.declare_parameter("max_ff_tau", 5.0)          # Nm feedforward clamp
         self.declare_parameter("ff_tau_rate", 5.0)         # Nm/s feedforward slew
+        # true: joint_states / joint_targets carry URDF names (left_elbow_joint), as
+        # ros2_control's joint_state_topic_hardware_interface needs. Commands take both forms.
+        self.declare_parameter("publish_urdf_joint_names", False)
 
         dof = self.get_parameter("dof").value
         if dof not in (23, 29):
@@ -154,6 +166,8 @@ class G1UpperBodyBridge(Node):
         self.tracking_warn = self.get_parameter("tracking_warn").value
         self.max_ff = self.get_parameter("max_ff_tau").value
         self.ff_step = self.get_parameter("ff_tau_rate").value * self.dt
+        suffix = URDF_SUFFIX if self.get_parameter("publish_urdf_joint_names").value else ""
+        self.out_names = [n + suffix for n in self.joints]
 
         self.cmd = LowCmd()
         self.arm_pub = self.create_publisher(LowCmd, "/arm_sdk", 10)
@@ -178,7 +192,7 @@ class G1UpperBodyBridge(Node):
         self.create_service(Trigger, "~/release", self.on_release)
         self.create_timer(self.dt, self.on_timer)
         self.get_logger().info(
-            f"Upper-body bridge, {dof}-DoF, joints: {list(self.joints)}, "
+            f"Upper-body bridge, {dof}-DoF, joints: {self.out_names}, "
             f"locked: {sorted(self.locked)}. DISENGAGED - call ~/engage to take control.")
 
     # ---------- callbacks ----------
@@ -194,9 +208,15 @@ class G1UpperBodyBridge(Node):
         if len(msg.position) != len(msg.name):
             self.get_logger().warn("Command ignored: position and name lengths differ")
             return
-        for i, (name, pos) in enumerate(zip(msg.name, msg.position)):
+        for i, (raw_name, pos) in enumerate(zip(msg.name, msg.position)):
+            name = raw_name[:-len(URDF_SUFFIX)] if raw_name.endswith(URDF_SUFFIX) else raw_name
             if name not in self.joints or name in self.locked:
-                self.get_logger().warn(f"Unknown or locked joint '{name}' ignored",
+                self.get_logger().warn(f"Unknown or locked joint '{raw_name}' ignored",
+                                       throttle_duration_sec=5.0)
+                continue
+            if not math.isfinite(pos):
+                # e.g. ros2_control before a controller is active: keep the previous goal.
+                self.get_logger().warn(f"{name}: non-finite position ignored",
                                        throttle_duration_sec=5.0)
                 continue
             lo, hi = self.limits[name]
@@ -206,6 +226,8 @@ class G1UpperBodyBridge(Node):
                                        throttle_duration_sec=2.0)
             self.goal[name] = clamped
             tau = float(msg.effort[i]) if has_effort else 0.0
+            if not math.isfinite(tau):
+                tau = 0.0
             tau_c = clamp(tau, -self.max_ff, self.max_ff)
             if tau_c != tau:
                 self.get_logger().warn(f"{name}: tau {tau:.2f} clamped to {tau_c:.2f}",
@@ -292,7 +314,7 @@ class G1UpperBodyBridge(Node):
     def publish_state(self):
         js = JointState()
         js.header.stamp = self.get_clock().now().to_msg()
-        js.name = list(self.joints)
+        js.name = list(self.out_names)
         js.position = [float(self.measured(n)) for n in self.joints]
         js.velocity = [float(self.low_state.motor_state[i].dq) for i in self.joints.values()]
         js.effort = [float(self.low_state.motor_state[i].tau_est) for i in self.joints.values()]
@@ -301,7 +323,7 @@ class G1UpperBodyBridge(Node):
     def publish_targets(self):
         js = JointState()
         js.header.stamp = self.get_clock().now().to_msg()
-        js.name = list(self.joints)
+        js.name = list(self.out_names)
         js.position = [float(self.target[n]) for n in self.joints]
         js.effort = [float(self.ff[n]) for n in self.joints]
         self.target_pub.publish(js)

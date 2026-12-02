@@ -13,6 +13,12 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <exec_depend>ament_index_python</exec_depend>
+  <!-- g1_23dof_real.launch.py: ros2_control over g1_upper_body_bridge's topics, against
+       g1_hardware_bringup's URDF (its ros2_control block and hand tips). -->
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>g1_hardware_bringup</exec_depend>
+  <exec_depend>joint_state_topic_hardware_interface</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
   <exec_depend>g1_bringup</exec_depend>
   <exec_depend>g1_description</exec_depend>
   <exec_depend>launch</exec_depend>
@@ -25,6 +31,11 @@
   <exec_depend>moveit_servo</exec_depend>
   <exec_depend>moveit_ros_visualization</exec_depend>
   <exec_depend>moveit_simple_controller_manager</exec_depend>
+  <!-- scripts/send_arm_goal.py -->
+  <exec_depend>moveit_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>shape_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
   <!-- The kinematics plugin both arm groups load; see config/kinematics.yaml for why not KDL. -->
   <exec_depend>pick_ik</exec_depend>
   <exec_depend>rviz2</exec_depend>
