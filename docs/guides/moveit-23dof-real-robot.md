@@ -127,7 +127,9 @@ names, so they work with either naming.
 | `scripts/fake_g1_upper_body.py` (new) | Offline stand-in for the robot side (bridge + joint state publisher) for dry runs. |
 | `package.xml`, `CMakeLists.txt` | New dependencies; installs the scripts. |
 
-`.devcontainer/Dockerfile` now installs `ros-${ROS_DISTRO}-joint-state-topic-hardware-interface`.
+The plugin package (`ros-${ROS_DISTRO}-joint-state-topic-hardware-interface`) is not in the dev
+image: install it with apt (section 3) on every machine that runs `ros2_control_node`, and again
+after a container rebuild.
 
 ### 2.4 Why goal tolerances matter
 
@@ -146,7 +148,7 @@ Do this wherever you will run `g1_23dof_real.launch.py`: the robot's computer, o
 same DDS domain as the robot.
 
 ```bash
-sudo apt install ros-jazzy-joint-state-topic-hardware-interface   # once (already in the Dockerfile)
+sudo apt install ros-jazzy-joint-state-topic-hardware-interface   # once per machine / container rebuild
 
 cd ~/workspace            # /root/workspace in the dev container
 colcon build --symlink-install --packages-select g1_hardware_bringup g1_moveit_config

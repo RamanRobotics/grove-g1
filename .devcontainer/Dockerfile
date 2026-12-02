@@ -181,7 +181,6 @@ RUN apt-get update && apt-get install -y \
         ros-${ROS_DISTRO}-pick-ik \
         ros-${ROS_DISTRO}-moveit-ros-perception \
         ros-${ROS_DISTRO}-realsense2-description \
-        ros-${ROS_DISTRO}-joint-state-topic-hardware-interface \
     && rm -rf /var/lib/apt/lists/*
 
 # --- orchestration + manipulation skills -------------------------
