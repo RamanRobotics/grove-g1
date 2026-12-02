@@ -12,9 +12,9 @@ g1_base_approach:
     min_speed_y_mps: 0.25
 
     # Ceilings, well inside what the policy tracks, since this runs next to furniture.
-    max_speed_x_mps: 0.40
-    max_speed_y_mps: 0.35
-    max_yaw_rate_rps: 0.60
+    max_speed_x_mps: 0.30
+    max_speed_y_mps: 0.30
+    max_yaw_rate_rps: 0.3
 
     # Proportional gains before the floors and ceilings. Yaw has no deadband and no floor.
     speed_per_m: 1.0
@@ -39,8 +39,8 @@ g1_base_approach:
     # 0.32; nearer, the pregrasp has no IK, or the resting hand meets the table's edge. Centred so
     # the coast lands inside that band from a detector's estimate a centimetre or two off.
     # target_y_m mirrors for the left arm.
-    target_x_m: 0.315
-    target_y_m: -0.220
+    target_x_m: 0.30
+    target_y_m: 0.0
 
     # m. An object wider than this is a surface, a table or a desk: its footprint's nearest point
     # is closed on, straight ahead, to surface_edge_x_m, where the hand reaches 13 cm onto it.
